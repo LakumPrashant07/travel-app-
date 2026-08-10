@@ -26,7 +26,8 @@ import axios from "axios";
 
 dayjs.extend(customParseFormat);
 
-const GOOGLE_API_KEY = "abc";
+const GOOGLE_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_API_KEY || "";
+const hasGooglePlacesKey = Boolean(GOOGLE_API_KEY);
 
 const PlanTripScreen = () => {
   const navigation = useNavigation();
@@ -1067,86 +1068,97 @@ const PlanTripScreen = () => {
               <Text className="text-lg font-semibold mb-4">
                 Search for a place
               </Text>
-              <GooglePlacesAutocomplete
-                placeholder="Search for a place"
-                fetchDetails={true}
-                enablePoweredByContainer={false}
-                onPress={async (data, details = null) => {
-                  try {
-                    const placeId = data.place_id;
-                    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${GOOGLE_API_KEY}`;
-                    const res = await fetch(url);
-                    const json = await res.json();
+              {hasGooglePlacesKey ? (
+                <GooglePlacesAutocomplete
+                  placeholder="Search for a place"
+                  fetchDetails={true}
+                  enablePoweredByContainer={false}
+                  onPress={async (data, details = null) => {
+                    try {
+                      const placeId = data.place_id;
+                      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${GOOGLE_API_KEY}`;
+                      const res = await fetch(url);
+                      const json = await res.json();
 
-                    if (json.status !== "OK" || !json.result) {
-                      throw new Error(
-                        `Google Places API error: ${json.status || "No result found"}`
-                      );
-                    }
+                      if (json.status !== "OK" || !json.result) {
+                        throw new Error(
+                          `Google Places API error: ${json.status || "No result found"}`
+                        );
+                      }
 
-                    const d = json.result;
-                    const place = {
-                      id: placeId,
-                      name: d.name || "Unknown Place",
-                      briefDescription: d.editorial_summary?.overview?.slice(0, 200) + "..." ||
-                        d.reviews?.[0]?.text?.slice(0, 200) + "..." ||
-                        `Located in ${d.address_components?.[2]?.long_name ||
-                        d.formatted_address ||
-                        "this area"}. A nice place to visit.`,
-                      photos: d.photos?.map(
-                        (photo: any) => `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=${photo.photo_reference}&key=${GOOGLE_API_KEY}`
-                      ) || [],
-                      formatted_address: d.formatted_address || "No address available",
-                      openingHours: d.opening_hours?.weekday_text || [],
-                      phoneNumber: d.formatted_phone_number || "",
-                      website: d.website || "",
-                      geometry: d.geometry || {
-                        location: { lat: 0, lng: 0 },
-                        viewport: {
-                          northeast: { lat: 0, lng: 0 },
-                          southwest: { lat: 0, lng: 0 },
+                      const d = json.result;
+                      const place = {
+                        id: placeId,
+                        name: d.name || "Unknown Place",
+                        briefDescription: d.editorial_summary?.overview?.slice(0, 200) + "..." ||
+                          d.reviews?.[0]?.text?.slice(0, 200) + "..." ||
+                          `Located in ${d.address_components?.[2]?.long_name ||
+                          d.formatted_address ||
+                          "this area"}. A nice place to visit.`,
+                        photos: d.photos?.map(
+                          (photo: any) => `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=${photo.photo_reference}&key=${GOOGLE_API_KEY}`
+                        ) || [],
+                        formatted_address: d.formatted_address || "No address available",
+                        openingHours: d.opening_hours?.weekday_text || [],
+                        phoneNumber: d.formatted_phone_number || "",
+                        website: d.website || "",
+                        geometry: d.geometry || {
+                          location: { lat: 0, lng: 0 },
+                          viewport: {
+                            northeast: { lat: 0, lng: 0 },
+                            southwest: { lat: 0, lng: 0 },
+                          },
                         },
-                      },
-                      types: d.types || [],
-                      reviews: d.reviews?.map((review: any) => ({
-                        authorName: review.author_name || "Unknown",
-                        rating: review.rating || 0,
-                        text: review.text || "",
-                      })) || [],
-                    };
+                        types: d.types || [],
+                        reviews: d.reviews?.map((review: any) => ({
+                          authorName: review.author_name || "Unknown",
+                          rating: review.rating || 0,
+                          text: review.text || "",
+                        })) || [],
+                      };
 
-                    await handleAddPlace(data);
-                  } catch (error: any) {
-                    console.error("Place detail error:", error.message);
-                    setError(`Failed to fetch place details: ${error.message}`);
-                  }
-                } }
-                query={{
-                  key: GOOGLE_API_KEY,
-                  language: "en",
-                }}
-                styles={{
-                  container: { flex: 0 },
-                  textInputContainer: {
-                    flexDirection: "row",
-                    backgroundColor: "#f1f1f1",
-                    borderRadius: 30,
-                    paddingHorizontal: 10,
-                    alignItems: "center",
-                  },
-                  textInput: {
-                    flex: 1,
-                    height: 44,
-                    color: "#333",
-                    fontSize: 16,
-                    backgroundColor: "#f1f1f1",
-                    borderRadius: 25,
-                  },
-                  listView: {
-                    marginTop: 10,
-                    backgroundColor: "#fff",
-                  },
-                }} textInputProps={undefined}              />
+                      await handleAddPlace(data);
+                    } catch (error: any) {
+                      console.error("Place detail error:", error.message);
+                      setError(`Failed to fetch place details: ${error.message}`);
+                    }
+                  } }
+                  query={{
+                    key: GOOGLE_API_KEY,
+                    language: "en",
+                  }}
+                  styles={{
+                    container: { flex: 0 },
+                    textInputContainer: {
+                      flexDirection: "row",
+                      backgroundColor: "#f1f1f1",
+                      borderRadius: 30,
+                      paddingHorizontal: 10,
+                      alignItems: "center",
+                    },
+                    textInput: {
+                      flex: 1,
+                      height: 44,
+                      color: "#333",
+                      fontSize: 16,
+                      backgroundColor: "#f1f1f1",
+                      borderRadius: 25,
+                    },
+                    listView: {
+                      marginTop: 10,
+                      backgroundColor: "#fff",
+                    },
+                  }}
+                  textInputProps={{}}
+                />
+              ) : (
+                <View className="p-4 rounded-xl bg-red-50 border border-red-200">
+                  <Text className="text-sm text-red-600">
+                    Add EXPO_PUBLIC_GOOGLE_API_KEY to your .env file to enable place suggestions.
+                  </Text>
+                </View>
+              )}
+
             </>
           ) : modalMode === "place" && selectedTab === "Itinerary" ? (
             <>
@@ -1155,7 +1167,8 @@ const PlanTripScreen = () => {
                   ? `Add Place to ${dayjs(selectedDate).format("ddd D/M")}`
                   : "Search for a place"}
               </Text>
-              <GooglePlacesAutocomplete
+              {hasGooglePlacesKey ? (
+                <GooglePlacesAutocomplete
                   placeholder="Search for a place"
                   fetchDetails={true}
                   enablePoweredByContainer={false}
@@ -1240,7 +1253,16 @@ const PlanTripScreen = () => {
                       marginTop: 10,
                       backgroundColor: "#fff",
                     },
-                  }} textInputProps={undefined}              />
+                  }}
+                  textInputProps={{}}
+                />
+              ) : (
+                <View className="p-4 rounded-xl bg-red-50 border border-red-200">
+                  <Text className="text-sm text-red-600">
+                    Add EXPO_PUBLIC_GOOGLE_API_KEY to your .env file to enable place suggestions.
+                  </Text>
+                </View>
+              )}
 
               <Text className="text-sm font-semibold mt-2 mb-1">
                 Select Date
