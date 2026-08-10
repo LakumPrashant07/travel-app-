@@ -29,7 +29,8 @@
   [key: string]: any; // for extra properties
 };
 
-  const GOOGLE_API_KEY = "abc";
+  const GOOGLE_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_API_KEY || "";
+  const hasGooglePlacesKey = Boolean(GOOGLE_API_KEY);
 
   const NewTripScreen = () => {
     const [calendarVisible, setCalendarVisible] = useState(false);
@@ -337,46 +338,54 @@
             </View>
 
             {/* Google Places Autocomplete */}
-            <GooglePlacesAutocomplete
-              placeholder="Search for a place"
-              fetchDetails={true}
-              enablePoweredByContainer={false}
-              onPress={(data, details = null) => {
-                if (data?.description) {
-                  setChosenLocation(data.description);
-                }
-                setSearchVisible(false);
-              }}
-              query={{
-                key: GOOGLE_API_KEY,
-                language: "en",
-              }}
-              textInputProps={{}}
-              styles={{
-                container: {
-                  flex: 0,
-                },
-                textInputContainer: {
-                  flexDirection: "row",
-                  backgroundColor: "#f1f1f1",
-                  borderRadius: 30,
-                  paddingHorizontal: 10,
-                  alignItems: "center",
-                },
-                textInput: {
-                  flex: 1,
-                  height: 44,
-                  color: "#333",
-                  fontSize: 16,
-                  backgroundColor: "#f1f1f1",
-                  borderRadius: 25,
-                },
-                listView: {
-                  marginTop: 10,
-                  backgroundColor: "#fff",
-                },
-              }}
-            />
+            {hasGooglePlacesKey ? (
+              <GooglePlacesAutocomplete
+                placeholder="Search for a place"
+                fetchDetails={true}
+                enablePoweredByContainer={false}
+                onPress={(data, details = null) => {
+                  if (data?.description) {
+                    setChosenLocation(data.description);
+                  }
+                  setSearchVisible(false);
+                }}
+                query={{
+                  key: GOOGLE_API_KEY,
+                  language: "en",
+                }}
+                textInputProps={{}}
+                styles={{
+                  container: {
+                    flex: 0,
+                  },
+                  textInputContainer: {
+                    flexDirection: "row",
+                    backgroundColor: "#f1f1f1",
+                    borderRadius: 30,
+                    paddingHorizontal: 10,
+                    alignItems: "center",
+                  },
+                  textInput: {
+                    flex: 1,
+                    height: 44,
+                    color: "#333",
+                    fontSize: 16,
+                    backgroundColor: "#f1f1f1",
+                    borderRadius: 25,
+                  },
+                  listView: {
+                    marginTop: 10,
+                    backgroundColor: "#fff",
+                  },
+                }}
+              />
+            ) : (
+              <View className="p-4 rounded-xl bg-red-50 border border-red-200">
+                <Text className="text-sm text-red-600">
+                  Add EXPO_PUBLIC_GOOGLE_API_KEY to your .env file to enable place suggestions.
+                </Text>
+              </View>
+            )}
           </SafeAreaView>
         </Modal>
       </SafeAreaView>
